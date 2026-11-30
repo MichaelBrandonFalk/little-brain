@@ -4,4 +4,4 @@
 
 .brain-logo{display:block;margin:0 auto;border-radius:24px}
 
-.browser-welcome{background:#e8efe9;border-radius:24px;padding:20px;margin-bottom:25px}.browser-welcome p{font-size:.875rem;margin:8px 0 14px}.browser-welcome .quiet{text-align:left;margin-bottom:0}
+.browser-download{color:#55436a;background:#e9e1f1;text-decoration:none;border-radius:24px;padding:10px 16px;font-size:.875rem;font-weight:600}header{position:sticky;top:0;background:#f8f7fcf5;z-index:10;gap:12px}.browser-welcome{background:#e8efe9;border-radius:24px;padding:20px;margin-bottom:25px}.browser-welcome p{font-size:.875rem;margin:8px 0 14px}.browser-welcome .quiet{text-align:left;margin-bottom:0}
