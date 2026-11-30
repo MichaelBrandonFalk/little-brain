@@ -3,6 +3,8 @@ let state, looking = false;
 const clock = ms => { const seconds = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(seconds / 60).toString().padStart(2,'0')}:${(seconds % 60).toString().padStart(2,'0')}`; };
 function render(s) {
   state = s;
+  if (!s.settings.audio || !s.settings.voice) stopSpeaking();
+  refreshVoiceSelection();
   const onBreak = s.mode === 'break', paused = s.mode !== 'working' && !onBreak;
   $('heading').textContent = onBreak ? 'This time is yours.' : paused ? 'A little quiet, just for you.' : 'You have room to breathe.';
   $('subtitle').textContent = onBreak ? 'Stretch, wander, or simply be. Come back when you’re ready.' : paused ? 'Your reminders are paused. Resume whenever you like.' : 'A small pause can be a lovely thing.';
@@ -15,8 +17,8 @@ function render(s) {
   $('reminder-title').textContent = s.pending === 'eye' ? 'Give your eyes a little space.' : 'How about ten minutes for you?';
   $('message').textContent = s.message;
   $('eye').hidden = s.pending !== 'eye'; $('go').hidden = s.pending !== 'break';
-  for (const key of ['audio','voice','login','reports']) $(key).checked = s.settings[key];
-  $('startup').textContent = s.startupError;
+  for (const key of ['audio','voice','login','reports']) if ($(key)) $(key).checked = s.settings[key];
+  if ($('startup')) $('startup').textContent = s.startupError;
   $('journal').hidden = !s.settings.reports;
   report();
 }
@@ -38,23 +40,54 @@ $('eye').onclick = async () => {
   await action('eye-start');
   setTimeout(async () => { await action('eye-done'); looking = false; $('eye').disabled = false; $('eye').textContent = 'Let’s look away'; }, 2200);
 };
-for (const key of ['audio','voice','login','reports']) $(key).onchange = () => action('setting', {key, enabled: $(key).checked});
+for (const key of ['audio','voice','login','reports']) if ($(key)) $(key).onchange = () => action('setting', {key, enabled: $(key).checked});
 $('clear').onclick = () => { if (confirm('Clear your care journal from this device?')) action('clear-history'); };
 $('test').onclick = () => action('test-audio'); $('period').onchange = report;
+let speechTimer, activeUtterance, audioContext;
+function stopSpeaking() {
+  clearTimeout(speechTimer);
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  activeUtterance = null;
+  if (!state?.settings.audio && audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+}
+function refreshVoiceSelection() {
+  if (!state) return;
+  const voices = 'speechSynthesis' in window ? speechSynthesis.getVoices() : [];
+  const selected = CareVoices.choose(voices, state.settings.voiceURI);
+  $('voice-choice').value = state.settings.voiceURI || '';
+  if ($('voice-choice').selectedIndex < 0) $('voice-choice').value = '';
+  $('voice-status').textContent = selected ? `Current voice: ${selected.name}` : 'No local English voice available. The soft chime still works.';
+}
+function populateVoices() {
+  const voices = 'speechSynthesis' in window ? CareVoices.available(speechSynthesis.getVoices()) : [];
+  $('voice-choice').replaceChildren(new Option('Automatic · recommended', ''));
+  for (const voice of voices) $('voice-choice').add(new Option(`${voice.name} (${voice.lang})`, voice.voiceURI));
+  refreshVoiceSelection();
+}
+$('voice-choice').onchange = () => { stopSpeaking(); action('voice-choice', $('voice-choice').value); };
+if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', populateVoices);
+populateVoices();
 function sound(message) {
+  stopSpeaking();
   if (!state?.settings.audio) return;
+  if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
   try {
-    const context = new AudioContext(); const gain = context.createGain(); gain.connect(context.destination);
-    gain.gain.setValueAtTime(0, context.currentTime); gain.gain.linearRampToValueAtTime(.075,context.currentTime+.08); gain.gain.exponentialRampToValueAtTime(.001,context.currentTime+1.2);
-    for (const frequency of [523.25,659.25]) { const osc = context.createOscillator(); osc.frequency.value = frequency; osc.connect(gain); osc.start(); osc.stop(context.currentTime+1.3); }
-    setTimeout(() => context.close(), 1600);
+    const context = new AudioContext(); audioContext = context;
+    const gain = context.createGain(); gain.connect(context.destination);
+    gain.gain.setValueAtTime(0, context.currentTime); gain.gain.linearRampToValueAtTime(.045,context.currentTime+.08); gain.gain.exponentialRampToValueAtTime(.001,context.currentTime+.75);
+    for (const frequency of [523.25,659.25]) { const osc = context.createOscillator(); osc.frequency.value = frequency; osc.connect(gain); osc.start(); osc.stop(context.currentTime+.8); }
+    setTimeout(() => { context.close().catch(() => {}); if (audioContext === context) audioContext = null; }, 900);
   } catch {}
-  if (state.settings.voice && 'speechSynthesis' in window) {
-    speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(message);
-    const voices = speechSynthesis.getVoices(); utterance.voice = voices.find(v => v.localService && /^en/.test(v.lang)) || null;
-    utterance.rate = .88; utterance.pitch = 1.05; utterance.volume = .65;
-    // Do not send reminder text to a network speech service.
-    if (utterance.voice) speechSynthesis.speak(utterance);
-  }
+  if (!state.settings.voice || !('speechSynthesis' in window)) return;
+  speechTimer = setTimeout(() => {
+    if (!state.settings.audio || !state.settings.voice) return;
+    const voice = CareVoices.choose(speechSynthesis.getVoices(), state.settings.voiceURI);
+    if (!voice) return;
+    activeUtterance = new SpeechSynthesisUtterance(message);
+    activeUtterance.voice = voice; activeUtterance.lang = voice.lang;
+    activeUtterance.rate = .94; activeUtterance.pitch = 1; activeUtterance.volume = .7;
+    activeUtterance.onend = activeUtterance.onerror = () => { activeUtterance = null; };
+    speechSynthesis.speak(activeUtterance);
+  }, 950);
 }
 window.care.onState(render); window.care.onReminder(sound); window.care.state().then(render);

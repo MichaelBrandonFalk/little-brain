@@ -1,0 +1,17 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.join(__dirname, '..');
+const out = path.join(root, 'site/dist/app');
+fs.mkdirSync(out, { recursive: true });
+for (const file of ['renderer.js', 'style.css', 'voice.js']) fs.copyFileSync(path.join(root, 'app', file), path.join(out, file));
+const timer = fs.readFileSync(path.join(root,'app/timer.cjs'),'utf8').replace('module.exports = { CareTimer, MINUTE };', 'window.CareTimer = CareTimer;');
+fs.writeFileSync(path.join(out, 'timer.js'), timer);
+fs.copyFileSync(path.join(root, 'app/browser.js'), path.join(out, 'browser.js'));
+let html = fs.readFileSync(path.join(root,'app/index.html'),'utf8');
+html = html.replace('<title>Little Brain</title>', '<title>Little Brain · Take a little care</title>');
+html = html.replace('<main>', `<main><section class="browser-welcome" aria-label="Browser reminders"><div><strong>Your timers start with this tab.</strong><p>Keep this tab open. A click enables sound. Background timers may run late when your browser saves power.</p></div><div class="buttons"><button id="enable-sound">Enable gentle sound</button><button id="enable-notifications" class="subtle">Enable notifications</button></div><p id="browser-status" class="quiet" role="status"></p></section>`);
+html = html.replace('Closing this window keeps Little Brain in your menu bar or system tray.', 'Keep this tab open for reminders. Closing it stops the timers.');
+html = html.replace('<label><span>Start when I log in <small>You can switch this off whenever you like</small></span><input id="login" type="checkbox"></label><p id="startup" class="quiet"></p>', '');
+html = html.replace('<script src="voice.js">', '<script src="timer.js"></script><script src="browser.js"></script><script src="voice.js">');
+fs.writeFileSync(path.join(out,'index.html'), html);
+fs.appendFileSync(path.join(out,'style.css'), '\n.browser-welcome{background:#e8efe9;border-radius:24px;padding:20px;margin-bottom:25px}.browser-welcome p{font-size:.875rem;margin:8px 0 14px}.browser-welcome .quiet{text-align:left;margin-bottom:0}\n');

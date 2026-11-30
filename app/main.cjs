@@ -3,9 +3,9 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 const fs = require('node:fs');
 const path = require('node:path');
 const { CareTimer } = require('./timer.cjs');
-const prompts = ['Get up and stretch. A little room for your shoulders.', 'Get up and walk around. Your next thought can wait.', 'Have you had a tasty meal lately?', 'Have you felt the sunshine today?', 'Put your feet in the dirt, if that sounds lovely.', 'A sip of water, a deep breath, a little time for you.'];
+const prompts = ['Get up and stretch. A little room for your shoulders.', 'Get up and walk around.', 'Have you had a tasty meal lately?', 'Have you felt the sunshine today?', 'Put your feet in the dirt, if that sounds lovely.', 'A sip of water, a deep breath, a little time for you.'];
 let win, tray, timer, quitting = false, promptIndex = 0, currentMessage = '', startupError = '', eyeStarted = null;
-let data = { settings: { audio: true, voice: true, login: true, reports: false }, events: [] };
+let data = { settings: { audio: true, voice: true, voiceURI: '', login: true, reports: true }, events: [] };
 const file = () => path.join(app.getPath('userData'), 'care.json');
 function save() { const tmp = file() + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(data)); fs.renameSync(tmp, file()); }
 function record(type, duration = 0) { if (!data.settings.reports) return; data.events.push({ type, duration, at: Date.now() }); data.events = data.events.filter(e => e.at > Date.now() - 90 * 86400000); save(); }
@@ -92,6 +92,7 @@ ipcMain.handle('action', (_event, action, value) => {
     if (value.key === 'reports' && !value.enabled) data.events = [];
     save();
   }
+  if (action === 'voice-choice' && typeof value === 'string' && value.length <= 512) { data.settings.voiceURI = value; save(); }
   if (action === 'test-audio') win.webContents.send('reminder', 'Take care of yourself, little brain. There is time for a breath.');
   send(); return state();
 });

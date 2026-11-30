@@ -1,14 +1,54 @@
 {
-  "name": "little-brain", "version": "0.1.0", "description": "Take Care of Yourself Little Brain — gentle desktop reminders",
-  "main": "app/main.cjs", "author": "Michael Brandon Falk", "license": "MIT",
-  "scripts": {"start": "electron .", "test": "node --test test/*.test.cjs", "dist": "electron-builder --publish never"},
-  "devDependencies": {"electron": "45.5.0", "electron-builder": "26.18.0"},
+  "name": "little-brain",
+  "version": "0.2.0",
+  "description": "Take Care of Yourself Little Brain \u2014 gentle desktop reminders",
+  "main": "app/main.cjs",
+  "author": "Michael Brandon Falk",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs",
+    "dist": "electron-builder --publish never",
+    "build:browser": "node scripts/build-browser.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
   "build": {
-    "appId": "com.michaelbrandonfalk.littlebrain", "productName": "Little Brain",
-    "files": ["app/**/*", "package.json"], "directories": {"output": "release"},
+    "appId": "com.michaelbrandonfalk.littlebrain",
+    "productName": "Little Brain",
+    "files": [
+      "app/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
     "artifactName": "Little-Brain-${version}-${os}-${arch}.${ext}",
-    "mac": {"target": ["dmg"], "category": "public.app-category.healthcare-fitness", "identity": null},
-    "win": {"target": ["nsis"]}, "nsis": {"oneClick": false, "allowToChangeInstallationDirectory": true},
-    "linux": {"target": ["AppImage", "deb"], "category": "Utility", "maintainer": "Michael Brandon Falk"}
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.healthcare-fitness",
+      "identity": null
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "maintainer": "Michael Brandon Falk"
+    }
   }
 }
