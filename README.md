@@ -11,6 +11,8 @@ A small, kind desktop companion for macOS, Windows, and Linux Mint. Soft pastels
 
 ## Downloads
 
+[Public download page](https://michaelbrandonfalk.github.io/little-brain/).
+
 [Get the latest preview](https://github.com/MichaelBrandonFalk/little-brain/releases/latest).
 
 macOS: install the DMG into Applications (arm64 for Apple silicon, x64 for Intel). Windows: run the x64 installer. Linux Mint: install the x64 DEB through the package installer. AppImage is also available; make it executable and keep it in a stable location for login startup.
