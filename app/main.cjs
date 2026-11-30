@@ -47,18 +47,12 @@ else {
     try { const loaded = JSON.parse(fs.readFileSync(file(), 'utf8')); data.settings = { ...data.settings, ...loaded.settings }; data.events = Array.isArray(loaded.events) ? loaded.events : []; } catch {}
     data.events = data.events.filter(e => e.at > Date.now() - 90 * 86400000);
     timer = new CareTimer();
-    win = new BrowserWindow({ width: 940, height: 800, minWidth: 650, minHeight: 650, show: !process.argv.includes('--hidden'), backgroundColor: '#f8f7fc', autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+    win = new BrowserWindow({ width: 940, height: 800, minWidth: 650, minHeight: 650, show: !process.argv.includes('--hidden'), backgroundColor: '#f8f7fc', icon: path.join(__dirname, 'assets/brain.png'), autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
     win.loadFile(path.join(__dirname, 'index.html'));
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', e => e.preventDefault());
     win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide(); } });
-    const pixels = Buffer.alloc(32 * 32 * 4);
-    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
-      if ((x-16)**2 + (y-16)**2 > 14**2) continue;
-      const face = ((x-11)**2 + (y-13)**2 < 3) || ((x-21)**2 + (y-13)**2 < 3) || (y === 22 && x >= 12 && x <= 20);
-      const i = (y*32+x)*4; pixels[i] = face ? 60 : 209; pixels[i+1] = face ? 50 : 147; pixels[i+2] = face ? 50 : 163; pixels[i+3] = 255;
-    }
-    tray = new Tray(nativeImage.createFromBitmap(pixels, { width: 32, height: 32 }));
+    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets/tray.png')));
     tray.setToolTip('Take Care of Yourself Little Brain');
     tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open Little Brain', click: show }, { label: 'Take a break', click: () => { timer.startBreak(Date.now()); show(); } }, { label: 'Pause reminders', click: () => { timer.pause(); send(); } }, { label: 'Resume / reset timers', click: () => { timer.reset(Date.now()); send(); } }, { type: 'separator' }, { label: 'Quit Little Brain', click: () => { quitting = true; app.quit(); } }]));
     tray.on('click', show);
