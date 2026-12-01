@@ -2,7 +2,7 @@ Little Brain now uses the system webview instead of bundling Chromium, with nati
 
 - Much smaller desktop installers. The Mac download is universal (Apple silicon and Intel).
 - Mac app signing is repaired, with strict signature verification in the build. These builds are locally signed, not Apple-notarized; an unidentified-developer warning may still appear.
-- Eye breaks restart only the 20-minute timer, keeping the 50-minute reminder on schedule.
+- Eye breaks last 20 seconds and restart only the 20-minute timer, keeping the 50-minute reminder on schedule.
 - Longer Break counts up from zero and continues until ended. Returning from either kind of full break restarts both timers.
 - Good News (US English) is the automatic voice choice when installed; a saved explicit voice selection is preserved.
 - Browser sound tries to start automatically when browser policy permits it. Otherwise, click Unmute reminders.
