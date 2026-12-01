@@ -44,7 +44,7 @@ test('mute suppresses sound without stopping timers and persists across sessions
  await app.care.action('setting',{key:'audio',enabled:true});
  app.tick(3000000); assert.equal(app.reminders.length,2);
 });
-test('completed eye break does not postpone the fifty-minute reminder', async () => {const app=setup();app.tick(1200000);await app.care.action('eye-start');app.tick(1202200);const state=await app.care.action('eye-done');assert.equal(state.eyeAt,2402200);assert.equal(state.breakAt,3000000);app.tick(3000000);assert.equal((await app.care.state()).pending,'break');});
+test('completed eye break does not postpone the fifty-minute reminder', async () => {const app=setup();app.tick(1200000);await app.care.action('eye-start');app.tick(1220000);const state=await app.care.action('eye-done');assert.equal(state.eyeAt,2420000);assert.equal(state.breakAt,3000000);app.tick(3000000);assert.equal((await app.care.state()).pending,'break');});
 test('longer browser breaks stay active until explicitly ended', async () => {const app=setup();await app.care.action('start-long-break');app.tick(7200000);const state=await app.care.state();assert.equal(state.mode,'break');assert.equal(state.longBreak,true);await app.care.action('end-break');assert.equal((await app.care.state()).breakAt,10200000);});
 
 test('browser sound starts automatically when autoplay is allowed', async () => {
@@ -64,4 +64,12 @@ test('saved mute prevents automatic audio initialization', async () => {
  let created=0; class Audio {constructor(){created++;} state='running'; async resume() {} }
  const app=setup({settings:{audio:false},events:[]},false,Audio);
  assert.equal((await app.care.state()).settings.audio,false); assert.equal(created,0);
+});
+
+test('eye completion requires twenty full seconds', async () => {
+ const app=setup();app.tick(1200000);await app.care.action('eye-start');
+ app.tick(1219999);assert.equal((await app.care.action('eye-done')).pending,'eye');
+ app.tick(1220000);const state=await app.care.action('eye-done');
+ assert.equal(state.pending,null);assert.equal(state.breakAt,3000000);
+ assert.equal(state.events.at(-1).type,'eye-completed');
 });

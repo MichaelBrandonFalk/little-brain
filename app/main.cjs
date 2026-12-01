@@ -31,7 +31,7 @@ function state() { return { ...timer, settings: data.settings, events: data.even
 function send() { if (win && !win.isDestroyed()) win.webContents.send('state', state()); }
 function show() { win.show(); win.focus(); send(); }
 function remind(kind) {
-  currentMessage = kind === 'eye' ? 'Look at something at least 20 feet away for 2 seconds. Let your eyes wander.' : prompts[promptIndex++ % prompts.length];
+  currentMessage = kind === 'eye' ? 'Look at something at least 20 feet away for 20 seconds.' : prompts[promptIndex++ % prompts.length];
   record(kind + '-offered');
   if (Notification.isSupported()) {
     const note = new Notification({ title: kind === 'eye' ? 'A little space for your eyes' : 'Ten minutes for you', body: currentMessage, silent: true });
@@ -75,7 +75,7 @@ ipcMain.handle('action', (_event, action, value) => {
   if (action === 'start-break' || action === 'start-long-break') { eyeStarted = null; timer.startBreak(now, action === 'start-long-break'); }
   if (action === 'end-break') { const duration = timer.endBreak(now); if (duration !== null) record('break-completed', duration); }
   if (action === 'eye-start' && timer.pending === 'eye') eyeStarted = now;
-  if (action === 'eye-done' && timer.pending === 'eye' && eyeStarted !== null && now - eyeStarted >= 2000) { record('eye-completed'); timer.completeEye(now); eyeStarted = null; }
+  if (action === 'eye-done' && timer.pending === 'eye' && eyeStarted !== null && now - eyeStarted >= 20000) { record('eye-completed'); timer.completeEye(now); eyeStarted = null; }
   if (action === 'dismiss') { timer.pending = null; eyeStarted = null; }
   if (action === 'pause') timer.pause();
   if (action === 'reset') { eyeStarted = null; timer.reset(now); }

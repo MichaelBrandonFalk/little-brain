@@ -2,7 +2,7 @@
 
 A small, kind desktop companion for macOS, Windows, and Linux Mint. Soft pastels, two timers, no accounts, no tracking, and no pressure.
 
-- Every 20 minutes: look at least 20 feet away for 2 seconds.
+- Every 20 minutes: look at least 20 feet away for 20 seconds.
 - Every 50 minutes: a gentle invitation to a 10-minute break. Click when you leave and return.
 - Stretching, walking, sunshine, a meal, and water suggestions rotate within the break reminder. No meal recommendations or additional timers.
 - Audio and login startup default on; either can be switched off. Voice prefers Good News (en-US) when installed, then other local English voices. Choose and preview a voice in Settings; the chime finishes before speech begins. A soft chime is the fallback when no suitable local voice is available.
@@ -20,7 +20,7 @@ macOS: install the universal DMG into Applications (Apple silicon and Intel). Wi
 
 Mac preview builds are ad-hoc signed and verified, but are not Developer ID signed or notarized. Windows preview builds are unsigned. OS publisher checks may appear. Mac login startup may require adding Little Brain in System Settings > General > Login Items. Linux desktop notifications and tray support depend on your desktop settings. Voice quality and availability depend on installed local system voices; some Linux systems may play only the chime.
 
-Closing the window keeps reminders running in the tray/menu bar. Choose Quit Little Brain there to exit. Your OS notification and focus settings control banner visibility. Click a notification to open the app and mark your pause or start your break. The two-second eye pause is recorded after you click “Let’s look away”; it is self-reported, not monitored. Break completion records your actual time away, even when shorter than ten minutes. No return notification interrupts your break.
+Closing the window keeps reminders running in the tray/menu bar. Choose Quit Little Brain there to exit. Your OS notification and focus settings control banner visibility. Click a notification to open the app and mark your pause or start your break. The 20-second eye pause is recorded after you click “Let’s look away”; it is self-reported, not monitored. Break completion records your actual time away, even when shorter than ten minutes. No return notification interrupts your break.
 
 ## Develop
 

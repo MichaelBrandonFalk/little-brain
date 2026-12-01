@@ -30,7 +30,7 @@ impl Engine {
   if gap>MINUTE || backwards {self.reset(now);return None;}
   let kind=if now>=self.break_at {self.break_at=now+50*MINUTE;self.eye_at=now+20*MINUTE;"break"} else if now>=self.eye_at {self.eye_at=now+20*MINUTE;"eye"} else {return None;};
   let prompts=["Get up and stretch. A little room for your shoulders.","Get up and walk around.","Have you had a tasty meal lately?","Have you felt the sunshine today?","Put your feet in the dirt, if that sounds lovely.","A sip of water, a deep breath, a little time for you."];
-  self.message=if kind=="eye" {"Look at something at least 20 feet away for 2 seconds. Let your eyes wander.".into()} else {let p=prompts[self.prompt_index%prompts.len()];self.prompt_index+=1;p.into()};
+  self.message=if kind=="eye" {"Look at something at least 20 feet away for 20 seconds.".into()} else {let p=prompts[self.prompt_index%prompts.len()];self.prompt_index+=1;p.into()};
   self.pending=Some(kind.into());self.eye_started=None;self.record(&format!("{kind}-offered"),0,now);Some(kind.into())
  }
  pub fn action(&mut self,action:&str,value:&Value,now:u64)->bool {
@@ -39,7 +39,7 @@ impl Engine {
    "start-break"|"start-long-break"=>{if self.mode!="break" {self.mode="break".into();self.long_break=action=="start-long-break";self.started=Some(now);self.pending=None;self.eye_started=None;}},
    "end-break"=>{if self.mode=="break" {let elapsed=now.saturating_sub(self.started.unwrap_or(now));self.record("break-completed",elapsed,now);self.reset(now);save=true;}},
    "eye-start"=>{if self.pending.as_deref()==Some("eye") {self.eye_started=Some(now);}},
-   "eye-done"=>{if self.pending.as_deref()==Some("eye") && self.eye_started.is_some_and(|n|now.saturating_sub(n)>=2000) {self.record("eye-completed",0,now);self.eye_at=now+20*MINUTE;self.pending=None;self.eye_started=None;save=true;}},
+   "eye-done"=>{if self.pending.as_deref()==Some("eye") && self.eye_started.is_some_and(|n|now.saturating_sub(n)>=20000) {self.record("eye-completed",0,now);self.eye_at=now+20*MINUTE;self.pending=None;self.eye_started=None;save=true;}},
    "dismiss"=>{self.pending=None;self.eye_started=None;},
    "pause"=>{self.mode="paused".into();self.pending=None;self.eye_started=None;},
    "reset"=>self.reset(now),
@@ -58,10 +58,10 @@ impl Engine {
  #[test] fn sleep_and_clock_change(){let mut e=Engine::new(Data::default(),0);assert!(e.tick(100*MINUTE).is_none());assert_eq!(e.eye_at,120*MINUTE);assert!(e.tick(0).is_none());assert_eq!(e.eye_at,20*MINUTE);}
  #[test] fn breaks(){let mut e=Engine::new(Data::default(),0);e.action("start-break",&Value::Null,MINUTE);e.action("start-break",&Value::Null,2*MINUTE);assert!(e.tick(11*MINUTE).is_none());e.action("end-break",&Value::Null,11*MINUTE);assert_eq!(e.data.events[0].duration,10*MINUTE);assert_eq!(e.eye_at,31*MINUTE);e.action("end-break",&Value::Null,12*MINUTE);assert_eq!(e.data.events.len(),1);}
  #[test] fn mute_and_optout(){let mut e=Engine::new(Data::default(),0);e.action("setting",&json!({"key":"audio","enabled":false}),0);assert!(!e.data.settings.audio);assert_eq!(advance(&mut e,20*MINUTE),vec!["eye"]);e.action("setting",&json!({"key":"reports","enabled":false}),20*MINUTE);assert!(e.data.events.is_empty());}
- #[test] fn eye_completion_needs_two_seconds(){let mut e=Engine::new(Data::default(),0);advance(&mut e,20*MINUTE);e.action("eye-start",&Value::Null,20*MINUTE);e.action("eye-done",&Value::Null,20*MINUTE+1000);assert!(e.pending.is_some());e.action("eye-done",&Value::Null,20*MINUTE+2000);assert!(e.pending.is_none());assert_eq!(e.data.events.last().unwrap().kind,"eye-completed");}
+ #[test] fn eye_completion_needs_twenty_seconds(){let mut e=Engine::new(Data::default(),0);advance(&mut e,20*MINUTE);e.action("eye-start",&Value::Null,20*MINUTE);e.action("eye-done",&Value::Null,20*MINUTE+19999);assert!(e.pending.is_some());e.action("eye-done",&Value::Null,20*MINUTE+20000);assert!(e.pending.is_none());assert_eq!(e.data.events.last().unwrap().kind,"eye-completed");}
  #[test] fn pause(){let mut e=Engine::new(Data::default(),0);e.action("pause",&Value::Null,0);assert!(advance(&mut e,100*MINUTE).is_empty());e.action("reset",&Value::Null,100*MINUTE);assert_eq!(e.break_at,150*MINUTE);}
  #[test] fn migration_preserves_preferences(){let d:Data=serde_json::from_str(r#"{"settings":{"audio":false,"reports":false,"voiceURI":"old-voice"},"events":[]}"#).unwrap();assert!(!d.settings.audio);assert!(!d.settings.reports);assert!(d.settings.login);assert_eq!(d.settings.voice_uri,"old-voice");}
- #[test] fn eye_break_preserves_long_timer(){let mut e=Engine::new(Data::default(),0);advance(&mut e,20*MINUTE);let deadline=e.break_at;e.action("eye-start",&Value::Null,20*MINUTE);e.action("eye-done",&Value::Null,20*MINUTE+2000);assert_eq!(e.break_at,deadline);assert_eq!(e.eye_at,40*MINUTE+2000);}
+ #[test] fn eye_break_preserves_long_timer(){let mut e=Engine::new(Data::default(),0);advance(&mut e,20*MINUTE);let deadline=e.break_at;e.action("eye-start",&Value::Null,20*MINUTE);e.action("eye-done",&Value::Null,20*MINUTE+20000);assert_eq!(e.break_at,deadline);assert_eq!(e.eye_at,40*MINUTE+20000);}
  #[test] fn longer_break_counts_until_return(){let mut e=Engine::new(Data::default(),0);e.action("start-long-break",&Value::Null,0);assert!(e.long_break);assert!(e.tick(200*MINUTE).is_none());assert_eq!(e.started,Some(0));e.action("end-break",&Value::Null,200*MINUTE);assert!(!e.long_break);assert_eq!(e.eye_at,220*MINUTE);assert_eq!(e.break_at,250*MINUTE);}
 
 }

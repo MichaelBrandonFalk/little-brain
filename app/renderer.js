@@ -49,7 +49,7 @@ $('reset').onclick = () => action('reset');
 $('eye').onclick = async () => {
   if (looking) return; looking = true; $('eye').disabled = true; $('eye').textContent = 'Look away… take your time.';
   await action('eye-start');
-  setTimeout(async () => { await action('eye-done'); looking = false; $('eye').disabled = false; $('eye').textContent = 'Let’s look away'; }, 2200);
+  setTimeout(async () => { await action('eye-done'); looking = false; $('eye').disabled = false; $('eye').textContent = 'Let’s look away'; }, 20000);
 };
 for (const key of ['audio','voice','login','reports']) if ($(key)) $(key).onchange = () => action('setting', {key, enabled: $(key).checked});
 $('clear').onclick = () => { if (confirm('Clear your care journal from this device?')) action('clear-history'); };

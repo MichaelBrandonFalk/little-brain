@@ -48,7 +48,7 @@
     const kind = timer.tick(Date.now());
     if (kind) {
       eyeStarted = null;
-      message = kind === 'eye' ? 'Look at something at least 20 feet away for 2 seconds. Let your eyes wander.' : prompts[promptIndex++ % prompts.length];
+      message = kind === 'eye' ? 'Look at something at least 20 feet away for 20 seconds.' : prompts[promptIndex++ % prompts.length];
       record(kind + '-offered');
       send();
       if (audioReady && data.settings.audio) reminderListener(message);
@@ -71,7 +71,7 @@
       if (action === 'start-break' || action === 'start-long-break') { eyeStarted = null; timer.startBreak(now, action === 'start-long-break'); }
       if (action === 'end-break') { const duration = timer.endBreak(now); if (duration !== null) record('break-completed', duration); }
       if (action === 'eye-start' && timer.pending === 'eye') eyeStarted = now;
-      if (action === 'eye-done' && timer.pending === 'eye' && eyeStarted !== null && now - eyeStarted >= 2000) { record('eye-completed'); timer.completeEye(now); eyeStarted = null; }
+      if (action === 'eye-done' && timer.pending === 'eye' && eyeStarted !== null && now - eyeStarted >= 20000) { record('eye-completed'); timer.completeEye(now); eyeStarted = null; }
       if (action === 'dismiss') { timer.pending = null; eyeStarted = null; }
       if (action === 'pause') timer.pause();
       if (action === 'reset') { eyeStarted = null; timer.reset(now); }
