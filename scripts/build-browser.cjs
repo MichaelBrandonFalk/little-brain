@@ -18,5 +18,13 @@ html = html.replace('<main>', `<main><section class="browser-welcome" aria-label
 html = html.replace('Closing this window keeps Little Brain in your menu bar or system tray.', 'Keep this tab open for reminders. Closing it stops the timers.');
 html = html.replace('<label><span>Start when I log in <small>You can switch this off whenever you like</small></span><input id="login" type="checkbox"></label><p id="startup" class="quiet"></p>', '');
 html = html.replace('<script src="voice.js">', '<script src="timer.js"></script><script src="browser.js"></script><script src="voice.js">');
-fs.writeFileSync(path.join(out,'index.html'), html);
+
 fs.appendFileSync(path.join(out,'style.css'), '\n.browser-download{color:#55436a;background:#e9e1f1;text-decoration:none;border-radius:24px;padding:10px 16px;font-size:.875rem;font-weight:600}header{position:sticky;top:0;background:#f8f7fcf5;z-index:10;gap:12px}.browser-welcome{background:#e8efe9;border-radius:24px;padding:20px;margin-bottom:25px}.browser-welcome p{font-size:.875rem;margin:8px 0 14px}.browser-welcome .quiet{text-align:left;margin-bottom:0}\n');
+
+// Content-based URLs prevent old cached scripts from mixing with new controls.
+const {createHash} = require('node:crypto');
+html = html.replace(/(src|href)="([^"?]+\.(?:js|css))"/g, (_, attribute, file) => {
+  const hash = createHash('sha256').update(fs.readFileSync(path.join(out,file))).digest('hex').slice(0,12);
+  return `${attribute}="${file}?v=${hash}"`;
+});
+fs.writeFileSync(path.join(out,'index.html'), html);
