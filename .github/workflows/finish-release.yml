@@ -1,0 +1,59 @@
+name: Finish a release from verified build artifacts
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing draft release tag with verified Mac installers
+        required: true
+        default: v0.2.2
+      build_run:
+        description: Workflow run containing Windows and Linux installers for the same source
+        required: true
+        default: '46692798927'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  finish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      BUILD_RUN: ${{ inputs.build_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Verify source matches the build
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" --jq .head_sha)" = "$(git rev-parse HEAD)"
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: installers-*
+          path: installers
+          merge-multiple: true
+      - name: Collect verified Mac files and publish complete release
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download "$RELEASE_TAG" --pattern '*.dmg' --dir installers
+          export RELEASE_VERSION="${RELEASE_TAG#v}"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          version = os.environ['RELEASE_VERSION']
+          expected = {f'Little-Brain-{version}-{suffix}' for suffix in ['mac-arm64.dmg', 'mac-x64.dmg', 'win-x64.exe', 'linux-amd64.deb', 'linux-x86_64.AppImage']}
+          files = {p.name for p in Path('installers').iterdir() if p.is_file()}
+          assert files == expected, (files, expected)
+          assert all(p.stat().st_size > 1000000 for p in Path('installers').iterdir())
+          PY
+          (cd installers && sha256sum *.dmg *.exe *.deb *.AppImage > SHA256SUMS.txt)
+          gh release upload "$RELEASE_TAG" installers/*.exe installers/*.deb installers/*.AppImage installers/SHA256SUMS.txt --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --latest
