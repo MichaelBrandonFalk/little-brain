@@ -33,3 +33,13 @@ test('journal opt-out persists and clears data; saved preference is respected', 
 test('blocked storage does not prevent timers from running', async () => {const app=setup(null,true);app.tick(3000000);assert.equal((await app.care.state()).pending,'break');assert.match(app.elements.get('browser-status').textContent,/Storage is unavailable/);});
 test('late background wake produces only one reminder', async () => {const app=setup();app.tick(6000000);const state=await app.care.state();assert.equal(state.pending,'break');assert.equal(state.events.length,1);app.tick(6000001);assert.equal((await app.care.state()).events.length,1);});
 test('browser voice choice persists across tab sessions', async () => {const app=setup();await app.care.action('voice-choice','Zoe Premium');const reopened=setup(app.stored());assert.equal((await reopened.care.state()).settings.voiceURI,'Zoe Premium');});
+test('mute suppresses sound without stopping timers and persists across sessions', async () => {
+ const app=setup(); await app.care.action('setting',{key:'audio',enabled:true});
+ assert.equal((await app.care.state()).audioReady,true);
+ app.tick(1200000); assert.equal(app.reminders.length,1);
+ await app.care.action('setting',{key:'audio',enabled:false});
+ app.tick(2400000); assert.equal(app.reminders.length,1); assert.equal((await app.care.state()).mode,'working');
+ assert.equal((await setup(app.stored()).care.state()).settings.audio,false);
+ await app.care.action('setting',{key:'audio',enabled:true});
+ app.tick(3000000); assert.equal(app.reminders.length,2);
+});

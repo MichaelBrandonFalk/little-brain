@@ -15,13 +15,13 @@
   const timer = new CareTimer();
   const prompts = ['Get up and stretch. A little room for your shoulders.', 'Get up and walk around.', 'Have you had a tasty meal lately?', 'Have you felt the sunshine today?', 'Put your feet in the dirt, if that sounds lovely.', 'A sip of water, a deep breath, a little time for you.'];
   function status() {
-    document.getElementById('enable-sound').textContent = audioReady ? 'Sound is enabled' : 'Enable gentle sound';
-    document.getElementById('enable-sound').disabled = audioReady;
+    document.getElementById('enable-sound').textContent = audioReady && data.settings.audio ? 'Sound is enabled' : 'Enable gentle sound';
+    document.getElementById('enable-sound').disabled = audioReady && data.settings.audio;
     const button = document.getElementById('enable-notifications');
     const permission = 'Notification' in window ? Notification.permission : 'unsupported';
     button.disabled = permission === 'granted' || permission === 'denied' || permission === 'unsupported';
     button.textContent = permission === 'granted' ? 'Notifications enabled' : permission === 'denied' ? 'Notifications blocked' : permission === 'unsupported' ? 'Notifications unavailable' : 'Enable notifications';
-    document.getElementById('browser-status').textContent = (!storageAvailable ? 'Storage is unavailable; settings and history will last only for this tab. ' : '') + (permission === 'denied' ? 'You can allow notifications in your browser’s site settings. ' : '') + (audioReady ? 'Sound is ready while audio is switched on. Use one Little Brain tab to avoid duplicate reminders.' : 'The timers are already running. Sound stays quiet until you enable it.');
+    document.getElementById('browser-status').textContent = (!storageAvailable ? 'Storage is unavailable; settings and history will last only for this tab. ' : '') + (permission === 'denied' ? 'You can allow notifications in your browser’s site settings. ' : '') + (audioReady && data.settings.audio ? 'Sound is on. Use one Little Brain tab to avoid duplicate reminders.' : 'Sound is muted. Your timers are still running.');
   }
   function save() { try { localStorage.setItem(key, JSON.stringify(data)); } catch { storageAvailable = false; status(); } }
   function record(type, duration = 0) {
@@ -29,7 +29,7 @@
     data.events.push({ type, duration, at: Date.now() });
     data.events = data.events.filter(e => e.at > Date.now() - 90 * 86400000); save();
   }
-  function state() { return { ...timer, settings: data.settings, events: data.events, now: Date.now(), message, startupError: '' }; }
+  function state() { return { ...timer, settings: data.settings, events: data.events, now: Date.now(), message, startupError: '', audioReady }; }
   function send() { stateListener(state()); }
   function tick() {
     const kind = timer.tick(Date.now());
@@ -38,7 +38,7 @@
       message = kind === 'eye' ? 'Look at something at least 20 feet away for 2 seconds. Let your eyes wander.' : prompts[promptIndex++ % prompts.length];
       record(kind + '-offered');
       send();
-      if (audioReady) reminderListener(message);
+      if (audioReady && data.settings.audio) reminderListener(message);
       if ('Notification' in window && Notification.permission === 'granted') {
         try {
           const note = new Notification(kind === 'eye' ? 'A little space for your eyes' : 'Ten minutes for you', { body: message, silent: true, tag: 'little-brain-reminder' });
@@ -64,11 +64,12 @@
       if (action === 'clear-history') { data.events = []; save(); }
       if (action === 'setting' && ['audio','voice','reports'].includes(value?.key) && typeof value.enabled === 'boolean') {
         data.settings[value.key] = value.enabled;
+        if (value.key === 'audio' && value.enabled) audioReady = true;
         if (value.key === 'reports' && !value.enabled) data.events = [];
         save();
       }
       if (action === 'voice-choice' && typeof value === 'string' && value.length <= 512) { data.settings.voiceURI = value; save(); }
-      send();
+      status(); send();
       if (action === 'test-audio') { audioReady = true; status(); reminderListener('Take care of yourself, little brain. There is time for a breath.'); }
       return state();
     }

@@ -54,7 +54,7 @@ jobs:
           files: installers/*
           name: Little Brain ${{ github.ref_name }}
           body: |
-            Take Care of Yourself Little Brain — voice and browser update.
-            Improved automatic voice selection, a voice picker and preview, softer audio sequencing, and a local care journal on by default for new users. A browser edition is available on the download page.
+            Take Care of Yourself Little Brain — easy mute controls.
+            A prominent Mute reminders / Unmute reminders button silences speech and chimes while timers continue. Includes the improved voices, matching mascot icons, and browser edition with easy offline-download links.
             macOS: choose arm64 for Apple silicon or x64 for Intel. Windows: x64 installer. Linux Mint: x64 DEB (recommended) or AppImage.
             Preview packages are unsigned and not notarized. OS publisher checks may appear. Native builds pass automated timer tests; hands-on Windows and Mint testing remains pending. Voice availability depends on locally installed system voices. Mac login startup may require adding the app in System Settings.

@@ -5,6 +5,10 @@ function render(s) {
   state = s;
   if (!s.settings.audio || !s.settings.voice) stopSpeaking();
   refreshVoiceSelection();
+  const muted = !s.settings.audio || s.audioReady === false;
+  $('mute-toggle').textContent = muted ? 'Unmute reminders' : 'Mute reminders';
+  $('mute-toggle').setAttribute('aria-pressed', String(muted));
+  $('mute-toggle').title = muted ? 'Turn on the voice and chime' : 'Silence the voice and chime; keep timers running';
   const onBreak = s.mode === 'break', paused = s.mode !== 'working' && !onBreak;
   $('heading').textContent = onBreak ? 'This time is yours.' : paused ? 'A little quiet, just for you.' : 'You have room to breathe.';
   $('subtitle').textContent = onBreak ? 'Stretch, wander, or simply be. Come back when you’re ready.' : paused ? 'Your reminders are paused. Resume whenever you like.' : 'A small pause can be a lovely thing.';
@@ -31,6 +35,11 @@ function report() {
   $('report-text').textContent = `${eyes} little eye pauses. ${breaks.length} breaks. ${minutes} minutes away. Every moment of care belongs to you.`;
 }
 async function action(name, value) { render(await window.care.action(name, value)); }
+$('mute-toggle').onclick = () => {
+  const enabled = !state.settings.audio || state.audioReady === false;
+  if (!enabled) { state.settings.audio = false; stopSpeaking(); }
+  action('setting', { key: 'audio', enabled });
+};
 $('break').onclick = () => action(state.mode === 'break' ? 'end-break' : 'start-break');
 $('go').onclick = () => action('start-break'); $('dismiss').onclick = () => action('dismiss');
 $('pause').onclick = () => action(state.mode === 'working' ? 'pause' : 'reset');

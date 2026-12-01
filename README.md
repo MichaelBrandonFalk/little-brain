@@ -36,6 +36,12 @@ Electron keeps scheduling in the main process while the window is hidden. The sa
 
 Pushing a new `v*` tag builds all platforms and publishes the release only after every platform succeeds. Native CI builds and timer tests do not replace hands-on installation, audio, notification, and login-startup checks on each OS.
 
+## Mute reminders
+
+Use the prominent Mute reminders / Unmute reminders button at the top of the app. It silences both voice and chime immediately while timers, quiet notifications, and the journal continue. Your audio preference is saved. In the browser, Unmute also enables audio for the current tab.
+
+Automatic Zoom meeting detection is not included.
+
 ## Browser version
 
 [Open Little Brain in your browser](https://michaelbrandonfalk.github.io/little-brain/app/). Timers start when the tab opens. Click Enable gentle sound once to allow audio; notifications are optional and request permission only when clicked. Closing the tab stops reminders. Browsers can delay background timers when saving power. Use one tab to avoid duplicate reminders.
