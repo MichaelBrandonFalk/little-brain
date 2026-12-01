@@ -21,6 +21,14 @@ html = html.replace('<script src="voice.js">', '<script src="timer.js"></script>
 
 fs.appendFileSync(path.join(out,'style.css'), '\n.browser-download{color:#55436a;background:#e9e1f1;text-decoration:none;border-radius:24px;padding:10px 16px;font-size:.875rem;font-weight:600}header{position:sticky;top:0;background:#f8f7fcf5;z-index:10;gap:12px}.browser-welcome{background:#e8efe9;border-radius:24px;padding:20px;margin-bottom:25px}.browser-welcome p{font-size:.875rem;margin:8px 0 14px}.browser-welcome .quiet{text-align:left;margin-bottom:0}\n');
 
+// Keep the optional thought at the bottom, matching the download page.
+const landing = fs.readFileSync(path.join(root,'site/dist/index.html'),'utf8');
+const friendlyThought = landing.match(/<section class="prompt-section">[\s\S]*?<\/section>/)[0];
+html = html.replace('<footer>', friendlyThought + '<footer>');
+fs.copyFileSync(path.join(root,'site/dist/script.js'),path.join(out,'thoughts.js'));
+html = html.replace('</body>', '<script src="thoughts.js"></script></body>');
+fs.appendFileSync(path.join(out,'style.css'), '\n.prompt-section{text-align:center;border-top:1px solid #e2ddea;margin-top:32px;padding:28px 12px 8px;color:#726b80}.prompt-section h2{font-family:Georgia,serif;font-size:1.5rem;font-weight:400;color:#554b68}.prompt-section>p:not(.eyebrow){font-size:.875rem}.prompt-section .text-button{background:transparent;color:#73618e;font-size:.875rem;text-decoration:underline;text-underline-offset:4px}\n');
+
 // Content-based URLs prevent old cached scripts from mixing with new controls.
 const {createHash} = require('node:crypto');
 html = html.replace(/(src|href)="([^"?]+\.(?:js|css))"/g, (_, attribute, file) => {
