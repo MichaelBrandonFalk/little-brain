@@ -6,3 +6,5 @@ test('explicit local voice choice is preserved', () => { assert.equal(choose([vo
 test('remote and non-English voices are excluded', () => { assert.equal(available([voice('Cloud Natural',{localService:false}),voice('French',{lang:'fr-FR'})]).length,0); });
 test('missing selection falls back to a normal voice, never a novelty default', () => { assert.equal(choose([voice('Albert',{default:true}),voice('Samantha')],'missing').name,'Samantha'); assert.equal(choose([voice('Albert')]),null); });
 test('empty or delayed voice inventory returns no voice', () => assert.equal(choose([]),null));
+test('Good News US is the requested automatic default', () => { assert.equal(choose([voice('Zoe (Premium)'),voice('Good News')]).name,'Good News'); });
+test('explicit choice takes precedence over Good News', () => { assert.equal(choose([voice('Samantha'),voice('Good News')],'Samantha').name,'Samantha'); });

@@ -1,9 +1,10 @@
 (function (root) {
-  const novelty = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Organ|Trinoids|Whisper|Zarvox|Jester|Wobble|Superstar|Ralph|Fred|Junior|Kathy|Grandma|Grandpa|Rocko)\b/i;
+  const novelty = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Organ|Trinoids|Whisper|Zarvox|Jester|Wobble|Superstar|Ralph|Fred|Junior|Kathy|Grandma|Grandpa|Rocko)\b/i;
   function available(voices) {
     return voices.filter(v => v.localService && /^en(?:[-_]|$)/i.test(v.lang)).sort((a,b) => score(b) - score(a) || a.name.localeCompare(b.name));
   }
   function score(v) {
+    if (/^Good News\b/i.test(v.name) && /^en[-_]US$/i.test(v.lang)) return 1000;
     if (novelty.test(v.name)) return -100;
     let result = v.default ? 5 : 0;
     if (/premium|natural|neural/i.test(v.name)) result += 100;

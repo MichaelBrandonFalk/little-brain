@@ -1,0 +1,1 @@
+{"main":{"identifier":"main","description":"Local Little Brain window: events only; all app actions use narrow Rust commands.","local":true,"windows":["main"],"permissions":["core:event:default"]}}

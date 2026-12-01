@@ -1,0 +1,53 @@
+name: Publish verified native installers
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag matching the tested source
+        required: true
+      build_run:
+        description: Successful native build run ID
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      BUILD_RUN: ${{ inputs.build_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Verify source and tests
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" --jq .head_sha)" = "$(git rev-parse HEAD)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" --jq .conclusion)" = success
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: native-installers-*
+          path: installers
+          merge-multiple: true
+      - name: Verify files and publish
+        run: |
+          set -euo pipefail
+          export RELEASE_VERSION="${RELEASE_TAG#v}"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          version=os.environ['RELEASE_VERSION']
+          expected={f'Little-Brain-{version}-{s}' for s in ['mac-universal.dmg','win-x64.exe','linux-amd64.deb','linux-x86_64.AppImage']}
+          files={p.name for p in Path('installers').iterdir() if p.is_file()}
+          assert files==expected,(files,expected)
+          assert all(p.stat().st_size>100000 for p in Path('installers').iterdir())
+          PY
+          (cd installers && sha256sum * > SHA256SUMS.txt)
+          gh release create "$RELEASE_TAG" installers/* --verify-tag --title "Little Brain $RELEASE_TAG" --notes-file release_notes.md

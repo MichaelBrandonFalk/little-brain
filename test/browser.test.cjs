@@ -1,13 +1,14 @@
 const {test} = require('node:test'); const assert = require('node:assert/strict');
 const vm = require('node:vm'); const fs = require('node:fs');
 const {CareTimer} = require('../app/timer.cjs');
-function setup(saved, blocked = false) {
+function setup(saved, blocked = false, AudioContext) {
   let now = 0, interval, stored, reminders = [], permissions = 0;
   const elements = new Map();
   const document = { hidden: false, getElementById: id => { if (!elements.has(id)) elements.set(id, {}); return elements.get(id); }, addEventListener() {} };
   const DateMock = class extends Date { static now() { return now; } };
   const WrappedTimer = class extends CareTimer { constructor() { super(now); } };
   const context = { Date: DateMock, CareTimer: WrappedTimer, document, setInterval: fn => {interval = fn;}, localStorage: { getItem: () => {if(blocked) throw Error('blocked');return saved ? JSON.stringify(saved) : null;}, setItem: (_key,val) => {if(blocked) throw Error('blocked');stored = JSON.parse(val);} } };
+  if (AudioContext) context.AudioContext = AudioContext;
   context.window = context;
   context.Notification = class { static permission = 'default'; static async requestPermission() { permissions++; return 'default'; } };
   vm.runInNewContext(fs.readFileSync('app/browser.js','utf8'),context);
@@ -42,4 +43,25 @@ test('mute suppresses sound without stopping timers and persists across sessions
  assert.equal((await setup(app.stored()).care.state()).settings.audio,false);
  await app.care.action('setting',{key:'audio',enabled:true});
  app.tick(3000000); assert.equal(app.reminders.length,2);
+});
+test('completed eye break does not postpone the fifty-minute reminder', async () => {const app=setup();app.tick(1200000);await app.care.action('eye-start');app.tick(1202200);const state=await app.care.action('eye-done');assert.equal(state.eyeAt,2402200);assert.equal(state.breakAt,3000000);app.tick(3000000);assert.equal((await app.care.state()).pending,'break');});
+test('longer browser breaks stay active until explicitly ended', async () => {const app=setup();await app.care.action('start-long-break');app.tick(7200000);const state=await app.care.state();assert.equal(state.mode,'break');assert.equal(state.longBreak,true);await app.care.action('end-break');assert.equal((await app.care.state()).breakAt,10200000);});
+
+test('browser sound starts automatically when autoplay is allowed', async () => {
+ class Audio { state='running'; async resume() {} }
+ const app=setup(null,false,Audio); await Promise.resolve();
+ assert.equal((await app.care.state()).audioReady,true);
+ app.tick(1200000); assert.equal(app.reminders.length,1);
+});
+test('blocked autoplay leaves timers running and unmute available', async () => {
+ class Audio { state='suspended'; async resume() {throw Error('blocked');} }
+ const app=setup(null,false,Audio); await Promise.resolve(); await Promise.resolve();
+ assert.equal((await app.care.state()).audioReady,false);
+ app.tick(1200000); assert.equal(app.reminders.length,0);
+ assert.equal(app.elements.get('enable-sound').disabled,false);
+});
+test('saved mute prevents automatic audio initialization', async () => {
+ let created=0; class Audio {constructor(){created++;} state='running'; async resume() {} }
+ const app=setup({settings:{audio:false},events:[]},false,Audio);
+ assert.equal((await app.care.state()).settings.audio,false); assert.equal(created,0);
 });

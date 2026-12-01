@@ -4,6 +4,19 @@
   let data = { settings: { ...defaults }, events: [] };
   let storageAvailable = true, audioReady = false, message = '', eyeStarted = null, promptIndex = 0;
   let stateListener = () => {}, reminderListener = () => {};
+  let sharedAudioContext;
+  function trySound() {
+    if (!data.settings.audio) return;
+    if (!('AudioContext' in window)) return;
+    try {
+      if (!sharedAudioContext || sharedAudioContext.state === 'closed') {
+        sharedAudioContext = new AudioContext();
+        sharedAudioContext.onstatechange = () => { audioReady = sharedAudioContext.state === 'running'; status(); send(); };
+      }
+      audioReady = sharedAudioContext.state === 'running';
+      sharedAudioContext.resume().then(() => { audioReady = sharedAudioContext.state === 'running'; status(); send(); }).catch(() => { audioReady = false; status(); send(); });
+    } catch { audioReady = false; }
+  }
   try {
     const loaded = JSON.parse(localStorage.getItem(key));
     if (loaded) {
@@ -49,33 +62,34 @@
     send();
   }
   window.care = {
+    get audioContext() { return sharedAudioContext; },
     state: async () => state(),
     onState: callback => { stateListener = callback; },
     onReminder: callback => { reminderListener = callback; },
     action: async (action, value) => {
       const now = Date.now();
-      if (action === 'start-break') { eyeStarted = null; timer.startBreak(now); }
+      if (action === 'start-break' || action === 'start-long-break') { eyeStarted = null; timer.startBreak(now, action === 'start-long-break'); }
       if (action === 'end-break') { const duration = timer.endBreak(now); if (duration !== null) record('break-completed', duration); }
       if (action === 'eye-start' && timer.pending === 'eye') eyeStarted = now;
-      if (action === 'eye-done' && timer.pending === 'eye' && eyeStarted !== null && now - eyeStarted >= 2000) { record('eye-completed'); timer.pending = null; eyeStarted = null; }
+      if (action === 'eye-done' && timer.pending === 'eye' && eyeStarted !== null && now - eyeStarted >= 2000) { record('eye-completed'); timer.completeEye(now); eyeStarted = null; }
       if (action === 'dismiss') { timer.pending = null; eyeStarted = null; }
       if (action === 'pause') timer.pause();
       if (action === 'reset') { eyeStarted = null; timer.reset(now); }
       if (action === 'clear-history') { data.events = []; save(); }
       if (action === 'setting' && ['audio','voice','reports'].includes(value?.key) && typeof value.enabled === 'boolean') {
         data.settings[value.key] = value.enabled;
-        if (value.key === 'audio' && value.enabled) audioReady = true;
+        if (value.key === 'audio' && value.enabled) { audioReady = true; trySound(); }
         if (value.key === 'reports' && !value.enabled) data.events = [];
         save();
       }
       if (action === 'voice-choice' && typeof value === 'string' && value.length <= 512) { data.settings.voiceURI = value; save(); }
       status(); send();
-      if (action === 'test-audio') { audioReady = true; status(); reminderListener('Take care of yourself, little brain. There is time for a breath.'); }
+      if (action === 'test-audio') { audioReady = true; trySound(); status(); reminderListener('Take care of yourself, little brain. There is time for a breath.'); }
       return state();
     }
   };
   document.getElementById('enable-sound').onclick = () => {
-    audioReady = true; data.settings.audio = true; save(); send(); status();
+    audioReady = true; data.settings.audio = true; trySound(); save(); send(); status();
     reminderListener('Take care of yourself, little brain. There is time for a breath.');
   };
   document.getElementById('enable-notifications').onclick = async () => {
@@ -83,5 +97,7 @@
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); status(); } });
   setInterval(tick, 1000);
-  save(); status();
+  document.addEventListener('pointerdown', () => { if (!audioReady) trySound(); });
+  document.addEventListener('keydown', () => { if (!audioReady) trySound(); });
+  save(); status(); trySound();
 })();

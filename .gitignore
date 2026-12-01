@@ -3,3 +3,6 @@ release/
 .DS_Store
 site/.git/
 build/icon.iconset/
+desktop-site/
+src-tauri/target/
+release-native/

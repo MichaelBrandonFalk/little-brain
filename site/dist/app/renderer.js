@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-let state, looking = false;
+let state, looking = false, nativeVoices = [];
 const clock = ms => { const seconds = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(seconds / 60).toString().padStart(2,'0')}:${(seconds % 60).toString().padStart(2,'0')}`; };
 function render(s) {
   state = s;
@@ -13,9 +13,10 @@ function render(s) {
   $('heading').textContent = onBreak ? 'This time is yours.' : paused ? 'A little quiet, just for you.' : 'You have room to breathe.';
   $('subtitle').textContent = onBreak ? 'Stretch, wander, or simply be. Come back when you’re ready.' : paused ? 'Your reminders are paused. Resume whenever you like.' : 'A small pause can be a lovely thing.';
   $('eye-time').textContent = s.mode === 'working' ? clock(s.eyeAt - s.now) : '—';
-  $('break-time').textContent = onBreak ? clock(600000 - (s.now - s.started)) : paused ? '—' : clock(s.breakAt - s.now);
-  $('break-label').textContent = onBreak ? (s.now - s.started >= 600000 ? 'Ten minutes taken. No rush to return.' : 'Your break. No reminders until you return.') : 'Step away for a 10-minute break.';
-  $('break').textContent = onBreak ? 'I’m back from my break' : 'Take a break now';
+  $('break-time').textContent = onBreak ? (s.longBreak ? clock(Math.floor((s.now - s.started) / 1000) * 1000) : clock(600000 - (s.now - s.started))) : paused ? '—' : clock(s.breakAt - s.now);
+  $('break-label').textContent = onBreak ? '' : 'Step away for a 10-minute break.';
+  $('break').textContent = onBreak ? (s.longBreak ? 'End longer break' : 'I’m back from my break') : 'Take a break now';
+  $('long-break').hidden = onBreak;
   $('pause').textContent = paused ? 'Resume reminders' : 'Pause reminders'; $('pause').hidden = onBreak;
   $('reminder').hidden = !s.pending;
   $('reminder-title').textContent = s.pending === 'eye' ? 'Give your eyes a little space.' : 'How about ten minutes for you?';
@@ -41,6 +42,7 @@ $('mute-toggle').onclick = () => {
   action('setting', { key: 'audio', enabled });
 };
 $('break').onclick = () => action(state.mode === 'break' ? 'end-break' : 'start-break');
+$('long-break').onclick = () => action('start-long-break');
 $('go').onclick = () => action('start-break'); $('dismiss').onclick = () => action('dismiss');
 $('pause').onclick = () => action(state.mode === 'working' ? 'pause' : 'reset');
 $('reset').onclick = () => action('reset');
@@ -52,23 +54,29 @@ $('eye').onclick = async () => {
 for (const key of ['audio','voice','login','reports']) if ($(key)) $(key).onchange = () => action('setting', {key, enabled: $(key).checked});
 $('clear').onclick = () => { if (confirm('Clear your care journal from this device?')) action('clear-history'); };
 $('test').onclick = () => action('test-audio'); $('period').onchange = report;
-let speechTimer, activeUtterance, audioContext;
+let speechTimer, activeUtterance, audioContext, chimeGain;
 function stopSpeaking() {
   clearTimeout(speechTimer);
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   activeUtterance = null;
-  if (!state?.settings.audio && audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+  if (!state?.settings.audio) silenceChime();
+}
+function silenceChime() {
+  if (chimeGain && audioContext?.state !== 'closed') chimeGain.gain.setValueAtTime(0, audioContext.currentTime);
+  chimeGain = null;
+  if (audioContext && audioContext !== window.care.audioContext && audioContext.state !== 'closed') audioContext.close().catch(() => {});
+  audioContext = null;
 }
 function refreshVoiceSelection() {
   if (!state) return;
-  const voices = 'speechSynthesis' in window ? speechSynthesis.getVoices() : [];
+  const voices = window.care.nativeAudio ? nativeVoices : ('speechSynthesis' in window ? speechSynthesis.getVoices() : []);
   const selected = CareVoices.choose(voices, state.settings.voiceURI);
   $('voice-choice').value = state.settings.voiceURI || '';
   if ($('voice-choice').selectedIndex < 0) $('voice-choice').value = '';
-  $('voice-status').textContent = selected ? `Current voice: ${selected.name}` : 'No local English voice available. The soft chime still works.';
+  $('voice-status').textContent = state.audioError || (selected ? `Current voice: ${selected.name}` : 'No local English voice available. The soft chime still works.');
 }
 function populateVoices() {
-  const voices = 'speechSynthesis' in window ? CareVoices.available(speechSynthesis.getVoices()) : [];
+  const voices = CareVoices.available(window.care.nativeAudio ? nativeVoices : ('speechSynthesis' in window ? speechSynthesis.getVoices() : []));
   $('voice-choice').replaceChildren(new Option('Automatic · recommended', ''));
   for (const voice of voices) $('voice-choice').add(new Option(`${voice.name} (${voice.lang})`, voice.voiceURI));
   refreshVoiceSelection();
@@ -76,16 +84,18 @@ function populateVoices() {
 $('voice-choice').onchange = () => { stopSpeaking(); action('voice-choice', $('voice-choice').value); };
 if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', populateVoices);
 populateVoices();
+if (window.care.nativeAudio) window.care.voices().then(voices => { nativeVoices = voices; populateVoices(); });
 function sound(message) {
+  if (window.care.nativeAudio) return;
   stopSpeaking();
   if (!state?.settings.audio) return;
-  if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+  silenceChime();
   try {
-    const context = new AudioContext(); audioContext = context;
-    const gain = context.createGain(); gain.connect(context.destination);
+    const context = window.care.audioContext || new AudioContext(); audioContext = context;
+    const gain = context.createGain(); chimeGain = gain; gain.connect(context.destination);
     gain.gain.setValueAtTime(0, context.currentTime); gain.gain.linearRampToValueAtTime(.045,context.currentTime+.08); gain.gain.exponentialRampToValueAtTime(.001,context.currentTime+.75);
     for (const frequency of [523.25,659.25]) { const osc = context.createOscillator(); osc.frequency.value = frequency; osc.connect(gain); osc.start(); osc.stop(context.currentTime+.8); }
-    setTimeout(() => { context.close().catch(() => {}); if (audioContext === context) audioContext = null; }, 900);
+    setTimeout(() => { if (context !== window.care.audioContext) context.close().catch(() => {}); if (audioContext === context) { audioContext = null; chimeGain = null; } }, 900);
   } catch {}
   if (!state.settings.voice || !('speechSynthesis' in window)) return;
   speechTimer = setTimeout(() => {
