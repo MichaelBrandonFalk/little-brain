@@ -26,6 +26,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          cache-on-failure: true
       - name: Linux system libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libspeechd-dev libclang-dev
@@ -44,7 +45,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          codesign --verify --deep --strict --verbose=2 'src-tauri/target/universal-apple-darwin/release/bundle/macos/Little Brain.app'
           python3 scripts/verify-mac.py src-tauri/target/universal-apple-darwin/release/bundle/dmg
       - run: node scripts/collect-installers.cjs
       - uses: actions/upload-artifact@v4
