@@ -6,7 +6,7 @@ function render(s) {
   if (!s.settings.audio || !s.settings.voice) stopSpeaking();
   refreshVoiceSelection();
   const manuallyMuted = !s.settings.audio || s.audioReady === false;
-  const muted = manuallyMuted || s.micMuted;
+  const muted = manuallyMuted || Boolean(s.micMuted);
   const micMuted = s.micMuted && !manuallyMuted;
   $('mute-toggle').textContent = micMuted ? 'Muted · microphone' : manuallyMuted ? 'Unmute reminders' : 'Mute reminders';
   $('mute-toggle').setAttribute('aria-pressed', String(muted));
