@@ -10,7 +10,7 @@ use core::{Data,Engine,Snapshot};
 use audio::{AudioCommand,VoiceInfo};
 struct AppState {engine:Arc<Mutex<Engine>>,file:PathBuf,audio:Sender<AudioCommand>,voices:Vec<VoiceInfo>,audio_error:Arc<Mutex<String>>}
 fn now()->u64 {SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64}
-fn show(app:&tauri::AppHandle){if let Some(w)=app.get_webview_window("main"){let _=w.show();let _=w.set_focus();}}
+fn show(app:&tauri::AppHandle){if let Some(w)=app.get_webview_window("main"){let _=w.show();let _=w.unminimize();let _=w.set_focus();}}
 fn read_data(file:&PathBuf,home:&PathBuf)->Data {
  if file.exists(){return fs::read(file).ok().and_then(|b|serde_json::from_slice(&b).ok()).unwrap_or_default();}
  #[cfg(target_os="macos")] let base=home.join("Library/Application Support");
@@ -96,5 +96,11 @@ fn main(){
   Ok(())
  })
  .build(tauri::generate_context!()).expect("Unable to start Little Brain")
- .run(|app,event|{if let tauri::RunEvent::Exit=event {let _=app.state::<AppState>().audio.send(AudioCommand::Stop);}});
+  .run(|app,event|match event {
+  // Closing hides the window; a Dock click must bring that same window back.
+  #[cfg(target_os="macos")]
+  tauri::RunEvent::Reopen { .. } => show(app),
+  tauri::RunEvent::Exit => {let _=app.state::<AppState>().audio.send(AudioCommand::Stop);},
+  _ => {}
+ });
 }

@@ -1,6 +1,6 @@
 {
   "name": "little-brain",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Take Care of Yourself Little Brain \u2014 gentle desktop reminders",
   "main": "app/main.cjs",
   "author": "Michael Brandon Falk",
