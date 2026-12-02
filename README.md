@@ -24,7 +24,7 @@ Closing the window keeps reminders running in the tray/menu bar. Choose Quit Lit
 
 ## Develop
 
-Requires Node.js 22 or newer, stable Rust, and the platform’s Tauri build dependencies. Linux also needs ALSA and Speech Dispatcher development libraries.
+Requires Node.js 22 or newer, stable Rust, and the platform’s Tauri build dependencies. Linux also needs ALSA, PulseAudio, and Speech Dispatcher development libraries.
 
 ```sh
 npm ci
@@ -41,7 +41,11 @@ Run the “Build small offline desktop apps” workflow, then tag its successful
 
 Use the prominent Mute reminders / Unmute reminders button at the top of the app. It silences both voice and chime immediately while timers, quiet notifications, and the journal continue. Your audio preference is saved. In the browser, Unmute also enables audio for the current tab.
 
-Automatic Zoom meeting detection is not included.
+Desktop “Mute while microphone is in use” defaults on. It silences voice and chime during microphone activity, then restores sound after three quiet seconds. Manual mute stays muted. This reads activity metadata only; it never records audio or needs a meeting account. Timers and quiet notifications continue.
+
+Detection uses Core Audio on macOS 14.2+, Windows capture sessions, and PulseAudio (including PipeWire’s PulseAudio compatibility) on Linux Mint. Unsupported audio systems show “Mic detection unavailable”; manual mute remains available. A meeting that keeps its capture session open stays quiet even when its own mute button is on.
+
+The browser shows this setting disabled with “Desktop app only”.
 
 ## Browser version
 

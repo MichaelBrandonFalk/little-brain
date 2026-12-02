@@ -5,3 +5,5 @@
 .brain-logo{display:block;margin:0 auto;border-radius:24px}
 
 header{position:sticky;top:0;z-index:10;background:#f8f7fcf5;gap:16px;flex-wrap:wrap}.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}#mute-toggle{font-weight:700;min-width:170px}#mute-toggle[aria-pressed="true"]{background:#e9e1f1;color:#55436a;box-shadow:inset 0 0 0 2px #9b87b1}@media(max-width:650px){header{padding:16px 20px}.header-actions{gap:8px}.header-actions .browser-download{font-size:.8rem}}
+
+.settings .unavailable-setting{color:#898391}.unavailable-setting input{cursor:not-allowed;opacity:.5}

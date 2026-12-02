@@ -1,5 +1,7 @@
-Fixes the Mac window failing to reopen after closing it with the red close button. Clicking the Dock icon now shows and focuses the existing window, including restoring a minimized window. Timers continue in the background; reopening does not reset them. Quit still exits the app.
+Desktop reminders now mute automatically while your microphone is in use. This setting is on by default; turn it off in Settings if preferred. Voice and chime resume after three quiet seconds. If you muted manually, they stay muted. Timers and quiet notifications continue.
 
-Quit the previous Little Brain, then replace it with this version in Applications.
+No recording, account, extension, or voice download is needed. The browser shows the disabled setting with “Desktop app only”.
 
-Mac signatures are verified inside the disk image. These preview builds are not Apple-notarized; Windows builds are unsigned. Windows and Mint hands-on installation testing remains pending.
+Microphone detection requires macOS 14.2+, Windows capture sessions, or PulseAudio / PipeWire’s PulseAudio compatibility on Linux Mint. Unsupported setups show “Mic detection unavailable”.
+
+Quit the previous Little Brain before installing this update. Mac preview builds are ad-hoc signed and verified, but are not Apple-notarized; Windows builds are unsigned. Hands-on microphone and installation checks across devices remain pending.

@@ -4,7 +4,7 @@ use crate::core::Settings;
 #[derive(Clone,Serialize)]
 #[serde(rename_all="camelCase")]
 pub struct VoiceInfo {pub name:String,#[serde(rename="voiceURI")] pub voice_uri:String,pub lang:String,pub local_service:bool}
-pub enum AudioCommand {Play(String,Settings),Stop,StopVoice}
+pub enum AudioCommand {Play(String,Settings),Stop,StopVoice,SetMicMuted(bool)}
 fn rank(name:&str)->i32 {
  let n=name.to_lowercase();
  if n.starts_with("good news"){return 1000;}
@@ -22,16 +22,18 @@ pub fn start()->(Sender<AudioCommand>,Vec<VoiceInfo>,Arc<Mutex<String>>) {
  let error=Arc::new(Mutex::new(if tts.is_none(){"Speech is unavailable. On Linux, install and enable Speech Dispatcher with an English voice. The chime can still play.".into()}else{String::new()}));
  let worker_error=error.clone();
  std::thread::spawn(move||{
+  let mut mic_muted=false;
   let mut output=None;let mut player:Option<rodio::Player>=None;
   let mut pending:Option<(Instant,String,Settings)>=None;
   loop {
    let command=if pending.is_some(){rx.recv_timeout(Duration::from_millis(20))}else{rx.recv().map_err(|_|RecvTimeoutError::Disconnected)};
    match command {
+    Ok(AudioCommand::SetMicMuted(muted))=>{mic_muted=muted;if muted {pending=None;player=None;output=None;if let Some(t)=tts.as_mut(){let _=t.stop();}}},
     Ok(AudioCommand::StopVoice)=>{if let Some(p)=pending.as_mut(){p.2.voice=false;}if let Some(t)=tts.as_mut(){let _=t.stop();}},
     Ok(AudioCommand::Stop)=>{pending=None;player=None;output=None;if let Some(t)=tts.as_mut(){let _=t.stop();}},
     Ok(AudioCommand::Play(text,settings))=>{
      pending=None;player=None;output=None;if let Some(t)=tts.as_mut(){let _=t.stop();}
-     if !settings.audio {continue;}
+     if !settings.audio || mic_muted {continue;}
      match rodio::DeviceSinkBuilder::open_default_sink() {
       Ok(stream)=>{
        let p=rodio::Player::connect_new(stream.mixer());

@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod core;
 mod audio;
+mod microphone;
 use std::{fs,io::Write,path::PathBuf,sync::{Arc,Mutex,mpsc::Sender},time::{Duration,SystemTime,UNIX_EPOCH}};
 use tauri::{Manager,Emitter,menu::{Menu,MenuItem},tray::TrayIconBuilder};
 use tauri_plugin_autostart::ManagerExt;
@@ -37,6 +38,7 @@ fn act(app:&tauri::AppHandle,action:&str,value:Value)->Snapshot {
  let changed=e.action(action,&value,now());
  if action=="setting" && value.get("key").and_then(Value::as_str)==Some("login"){startup(app,&mut e);}
  if changed {save(&state,&mut e);}
+ let _=state.audio.send(AudioCommand::SetMicMuted(e.mic.muted(e.data.settings.mute_on_mic)));
  if !e.data.settings.audio || action=="voice-choice" {let _=state.audio.send(AudioCommand::Stop);}
  if !e.data.settings.voice {let _=state.audio.send(AudioCommand::StopVoice);}
  if action=="test-audio" {let _=state.audio.send(AudioCommand::Play("Take care of yourself, little brain. There is time for a breath.".into(),e.data.settings.clone()));}
@@ -81,6 +83,18 @@ fn main(){
   let window=app.get_webview_window("main").unwrap();
   let hidden=std::env::args().any(|a|a=="--hidden");if !hidden {window.show()?;}
   let w=window.clone();window.on_window_event(move|event|{if let tauri::WindowEvent::CloseRequested {api,..}=event {api.prevent_close();let _=w.hide();}});
+  let mic_app=handle.clone();
+  std::thread::spawn(move||loop {
+   // Native queries happen outside the timer lock and never capture audio.
+   let activity=microphone::activity();
+   {let state=mic_app.state::<AppState>();let mut e=state.engine.lock().unwrap();
+    let before=e.mic.muted(e.data.settings.mute_on_mic);
+    e.mic.update(activity,now());
+    let after=e.mic.muted(e.data.settings.mute_on_mic);
+    if before!=after {let _=state.audio.send(AudioCommand::SetMicMuted(after));}
+   }
+   std::thread::sleep(Duration::from_millis(500));
+  });
   let thread_app=handle.clone();
   std::thread::spawn(move||loop{
    std::thread::sleep(Duration::from_secs(1));

@@ -5,10 +5,12 @@ function render(s) {
   state = s;
   if (!s.settings.audio || !s.settings.voice) stopSpeaking();
   refreshVoiceSelection();
-  const muted = !s.settings.audio || s.audioReady === false;
-  $('mute-toggle').textContent = muted ? 'Unmute reminders' : 'Mute reminders';
+  const manuallyMuted = !s.settings.audio || s.audioReady === false;
+  const muted = manuallyMuted || s.micMuted;
+  const micMuted = s.micMuted && !manuallyMuted;
+  $('mute-toggle').textContent = micMuted ? 'Muted · microphone' : manuallyMuted ? 'Unmute reminders' : 'Mute reminders';
   $('mute-toggle').setAttribute('aria-pressed', String(muted));
-  $('mute-toggle').title = muted ? 'Turn on the voice and chime' : 'Silence the voice and chime; keep timers running';
+  $('mute-toggle').title = micMuted ? 'Microphone in use. Click to keep reminders muted afterward.' : manuallyMuted ? 'Turn on the voice and chime' : 'Silence the voice and chime; keep timers running';
   const onBreak = s.mode === 'break', paused = s.mode !== 'working' && !onBreak;
   $('heading').textContent = onBreak ? 'This time is yours.' : paused ? 'A little quiet, just for you.' : 'You have room to breathe.';
   $('subtitle').textContent = onBreak ? 'Stretch, wander, or simply be. Come back when you’re ready.' : paused ? 'Your reminders are paused. Resume whenever you like.' : 'A small pause can be a lovely thing.';
@@ -22,7 +24,8 @@ function render(s) {
   $('reminder-title').textContent = s.pending === 'eye' ? 'Give your eyes a little space.' : 'How about ten minutes for you?';
   $('message').textContent = s.message;
   $('eye').hidden = s.pending !== 'eye'; $('go').hidden = s.pending !== 'break';
-  for (const key of ['audio','voice','login','reports']) if ($(key)) $(key).checked = s.settings[key];
+  for (const key of ['audio','voice','login','reports','muteOnMic']) if ($(key) && !$(key).disabled) $(key).checked = s.settings[key];
+  if ($('mic-status') && !$('muteOnMic').disabled) $('mic-status').textContent = s.micStatus || (window.care.nativeAudio ? '' : 'Desktop app only');
   if ($('startup')) $('startup').textContent = s.startupError;
   $('journal').hidden = !s.settings.reports;
   report();
@@ -51,7 +54,7 @@ $('eye').onclick = async () => {
   await action('eye-start');
   setTimeout(async () => { await action('eye-done'); looking = false; $('eye').disabled = false; $('eye').textContent = 'Let’s look away'; }, 20000);
 };
-for (const key of ['audio','voice','login','reports']) if ($(key)) $(key).onchange = () => action('setting', {key, enabled: $(key).checked});
+for (const key of ['audio','voice','login','reports','muteOnMic']) if ($(key) && !$(key).disabled) $(key).onchange = () => action('setting', {key, enabled: $(key).checked});
 $('clear').onclick = () => { if (confirm('Clear your care journal from this device?')) action('clear-history'); };
 $('test').onclick = () => action('test-audio'); $('period').onchange = report;
 let speechTimer, activeUtterance, audioContext, chimeGain;
