@@ -1,0 +1,49 @@
+name: Inspect public desktop package metadata
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        required: true
+        default: '0.4.0'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15-intel
+            pattern: '*mac-universal.dmg'
+          - os: windows-latest
+            pattern: '*win-x64.exe'
+          - os: ubuntu-22.04
+            pattern: '*linux-*'
+    runs-on: ${{ matrix.os }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download original public packages
+        shell: bash
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release download "v$VERSION" -p '${{ matrix.pattern }}' -D packages
+      - name: Inspect Mac and Linux packages
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          for file in packages/*; do
+            python3 scripts/sweet-suite/verify-package.py "$file" "$VERSION" --out "evidence/$(basename "$file").json"
+          done
+      - name: Inspect Windows installation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $file = (Get-ChildItem packages/*.exe).FullName
+          ./scripts/sweet-suite/verify-windows.ps1 -File $file -Version $env:VERSION -Out evidence/windows.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-evidence-${{ runner.os }}
+          path: evidence/*
