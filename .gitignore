@@ -6,3 +6,5 @@ build/icon.iconset/
 desktop-site/
 src-tauri/target/
 release-native/
+
+__pycache__/

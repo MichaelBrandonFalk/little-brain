@@ -4,7 +4,18 @@ on:
     inputs:
       version:
         required: true
-        default: '0.4.0'
+        default: '0.4.1'
+      publish:
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -23,19 +34,24 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       VERSION: ${{ inputs.version }}
+      PUBLISH: ${{ inputs.publish }}
     steps:
       - uses: actions/checkout@v4
       - name: Download original public packages
         shell: bash
         run: |
+          VERSION="${VERSION#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           gh release download "v$VERSION" -p '${{ matrix.pattern }}' -D packages
       - name: Inspect Mac and Linux packages
         if: runner.os != 'Windows'
         shell: bash
         run: |
+          flags=()
+          if [ "$PUBLISH" = true ]; then flags+=(--require-sidecar); fi
           for file in packages/*; do
-            python3 scripts/sweet-suite/verify-package.py "$file" "$VERSION" --out "evidence/$(basename "$file").json"
+            python3 scripts/sweet-suite/verify-package.py "$file" "$VERSION" "${flags[@]}" --out "evidence/$(basename "$file").json"
           done
       - name: Inspect Windows installation
         if: runner.os == 'Windows'
@@ -47,3 +63,40 @@ jobs:
         with:
           name: package-evidence-${{ runner.os }}
           path: evidence/*
+
+  manifest:
+    if: inputs.publish
+    needs: inspect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    concurrency:
+      group: sweet-suite-manifest
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-evidence-*
+          path: evidence
+          merge-multiple: true
+      - name: Validate metadata and live installer checksums
+        run: |
+          python3 scripts/sweet-suite/test_manifest.py
+          python3 scripts/sweet-suite/manifest.py --evidence evidence --version "${VERSION#v}" --output site/dist/sweet-suite-release.json
+      - name: Publish manifest and deploy Pages
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/dist/sweet-suite-release.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified Sweet Suite release manifest"
+            git push origin HEAD:main
+          fi
+          gh workflow run pages.yml --ref main

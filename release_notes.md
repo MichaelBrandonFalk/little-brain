@@ -1,7 +1,5 @@
-Desktop reminders now mute automatically while your microphone is in use. This setting is on by default; turn it off in Settings if preferred. Voice and chime resume after three quiet seconds. If you muted manually, they stay muted. Timers and quiet notifications continue.
+Adds installed-version metadata for Mikey’s Sweet Suite. The portable Linux AppImage now includes app-version.json beside its internal executable. Mac, Windows, and DEB package identities are unchanged.
 
-No recording, account, extension, or voice download is needed. The browser shows the disabled setting with “Desktop app only”.
+Sweet Suite’s release manifest is generated only after installed metadata and checksums of the public downloads pass verification. Little Brain remains offline, with no bundled launcher or updater.
 
-Microphone detection requires macOS 14.2+, Windows capture sessions, or PulseAudio / PipeWire’s PulseAudio compatibility on Linux Mint. Unsupported setups show “Mic detection unavailable”.
-
-Quit the previous Little Brain before installing this update. Mac preview builds are ad-hoc signed and verified, but are not Apple-notarized; Windows builds are unsigned. Hands-on microphone and installation checks across devices remain pending.
+Quit the previous Little Brain before installing this update. Mac preview builds are ad-hoc signed, not Apple-notarized; Windows builds are unsigned.

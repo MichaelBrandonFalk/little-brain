@@ -1,6 +1,6 @@
 {
   "name": "little-brain",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Take Care of Yourself Little Brain \u2014 gentle desktop reminders",
   "main": "app/main.cjs",
   "author": "Michael Brandon Falk",
@@ -10,10 +10,12 @@
     "test": "node --test test/*.test.cjs",
     "dist": "tauri build",
     "build:browser": "node scripts/build-browser.cjs",
-    "prepare:desktop": "node scripts/build-desktop.cjs",
+    "prepare:desktop": "npm run version:sync && node scripts/build-desktop.cjs",
     "tauri": "tauri",
     "start:electron": "electron .",
-    "dist:electron": "electron-builder --publish never"
+    "dist:electron": "electron-builder --publish never",
+    "version:sync": "node scripts/sweet-suite/version.cjs",
+    "version:check": "node scripts/sweet-suite/version.cjs --check"
   },
   "devDependencies": {
     "electron": "45.5.0",

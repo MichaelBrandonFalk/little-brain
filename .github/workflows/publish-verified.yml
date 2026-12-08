@@ -10,7 +10,7 @@ on:
         required: true
 permissions:
   contents: write
-  actions: read
+  actions: write
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -27,6 +27,7 @@ jobs:
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          test "$(node -p 'require("./package.json").version')" = "${RELEASE_TAG#v}"
           test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" --jq .head_sha)" = "$(git rev-parse HEAD)"
           test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" --jq .conclusion)" = success
       - uses: actions/download-artifact@v4
@@ -51,3 +52,10 @@ jobs:
           PY
           (cd installers && sha256sum * > SHA256SUMS.txt)
           gh release create "$RELEASE_TAG" installers/* --verify-tag --title "Little Brain $RELEASE_TAG" --notes-file release_notes.md
+
+  sweet-suite:
+    needs: publish
+    uses: ./.github/workflows/audit-release.yml
+    with:
+      version: ${{ inputs.tag }}
+      publish: true

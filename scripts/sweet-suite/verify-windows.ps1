@@ -14,6 +14,7 @@ if ([BitConverter]::ToUInt16($data, $pe + 4) -ne 0x8664) { throw 'Installed exec
 $entries = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Little Brain' })
 if ($entries.Count -ne 1 -or $entries[0].DisplayVersion -ne $Version) { throw 'Uninstall DisplayName/DisplayVersion mismatch' }
 $entry = $entries[0]
+if ($entry.PSChildName -ne 'Little Brain' -or $info.ProductName -ne 'Little Brain') { throw 'Installer identity changed' }
 $record = [ordered]@{version=$Version; filename=(Split-Path $File -Leaf); os='windows'; arch='x64'; format='exe'; sha256=(Get-FileHash $File -Algorithm SHA256).Hash.ToLower(); metadata=@{DisplayName=$entry.DisplayName; DisplayVersion=$entry.DisplayVersion; RegistryKey=$entry.PSChildName; RegistryPath=$entry.PSPath; ProductVersion=$info.ProductVersion; ProductName=$info.ProductName; FileVersion=$info.FileVersion; Executable='little-brain.exe'}}
 New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null
 $record | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 $Out

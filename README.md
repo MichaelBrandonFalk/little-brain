@@ -60,3 +60,7 @@ Run `npm run build:browser` after changes to the shared desktop interface or bro
 The installed desktop app works offline without accounts or downloaded voice models. Mac uses built-in frameworks. Windows setup downloads WebView2 only if it is missing. Linux Mint’s DEB installer resolves system WebKitGTK, audio, and speech packages; installing those dependencies may need internet. The AppImage bundles more libraries and is larger. Use an installed local voice for offline speech.
 
 Quit the previous desktop version before upgrading. If an old login entry remains, remove the old Little Brain entry in your system’s startup settings. Electron development commands remain available as `start:electron` and `dist:electron`; releases use Tauri.
+
+## Sweet Suite
+
+Desktop package identities, version detection, portable layout, legacy aliases, and the verified manifest release process are documented in [sweet_suite.md](sweet_suite.md). The browser edition is not included in the desktop manifest.
