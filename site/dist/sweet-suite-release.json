@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "appId": "little-brain",
+  "name": "Little Brain",
+  "downloads": [
+    {
+      "version": "0.4.1",
+      "os": "linux",
+      "arch": "x64",
+      "format": "appimage",
+      "sha256": "953f2d3b2ad60311df5ab1fac28bf30d1763aea9d77882dd4801d461bb82b936",
+      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.1/Little-Brain-0.4.1-linux-x86_64.AppImage"
+    },
+    {
+      "version": "0.4.1",
+      "os": "linux",
+      "arch": "x64",
+      "format": "deb",
+      "sha256": "9a28ac1eea0e82afee1b774b124378f4bbca476142f5d40828d15912c3a599d9",
+      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.1/Little-Brain-0.4.1-linux-amd64.deb"
+    },
+    {
+      "version": "0.4.1",
+      "os": "macos",
+      "arch": "universal",
+      "format": "dmg",
+      "sha256": "7d4278de992d64d7768e8f6a716d160f82a165d09a4bb30467a3a38c92c27ee3",
+      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.1/Little-Brain-0.4.1-mac-universal.dmg"
+    },
+    {
+      "version": "0.4.1",
+      "os": "windows",
+      "arch": "x64",
+      "format": "exe",
+      "sha256": "3e4946ff43cac2b1b6ea01bc86b932328dff2992655c5b88245e96b48d463544",
+      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.1/Little-Brain-0.4.1-win-x64.exe"
+    }
+  ]
+}
