@@ -1,0 +1,3 @@
+[target.'cfg(all(target_os = "windows", target_env = "msvc"))']
+# Include the runtime used by the native microphone monitor in the executable.
+rustflags = ["-C", "target-feature=+crt-static"]
