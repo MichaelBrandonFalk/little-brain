@@ -4,36 +4,36 @@
   "name": "Little Brain",
   "downloads": [
     {
-      "version": "0.4.1",
+      "version": "0.4.2",
       "os": "linux",
       "arch": "x64",
       "format": "appimage",
-      "sha256": "953f2d3b2ad60311df5ab1fac28bf30d1763aea9d77882dd4801d461bb82b936",
-      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.1/Little-Brain-0.4.1-linux-x86_64.AppImage"
+      "sha256": "b425c30a55003f2b2f754d5701c7e6385f18b97c3f6f688f02b9e737f562da96",
+      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.2/Little-Brain-0.4.2-linux-x86_64.AppImage"
     },
     {
-      "version": "0.4.1",
+      "version": "0.4.2",
       "os": "linux",
       "arch": "x64",
       "format": "deb",
-      "sha256": "9a28ac1eea0e82afee1b774b124378f4bbca476142f5d40828d15912c3a599d9",
-      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.1/Little-Brain-0.4.1-linux-amd64.deb"
+      "sha256": "079d73e0960d98383bcb6850abf6b467162c69b53f6f476294413bbdc2a8f9c0",
+      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.2/Little-Brain-0.4.2-linux-amd64.deb"
     },
     {
-      "version": "0.4.1",
+      "version": "0.4.2",
       "os": "macos",
       "arch": "universal",
       "format": "dmg",
-      "sha256": "7d4278de992d64d7768e8f6a716d160f82a165d09a4bb30467a3a38c92c27ee3",
-      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.1/Little-Brain-0.4.1-mac-universal.dmg"
+      "sha256": "43d49ae5347b8a51cd5d5ebc8cdd464e23e0c72a3e07c5b476300aae513aa85f",
+      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.2/Little-Brain-0.4.2-mac-universal.dmg"
     },
     {
-      "version": "0.4.1",
+      "version": "0.4.2",
       "os": "windows",
       "arch": "x64",
       "format": "exe",
-      "sha256": "3e4946ff43cac2b1b6ea01bc86b932328dff2992655c5b88245e96b48d463544",
-      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.1/Little-Brain-0.4.1-win-x64.exe"
+      "sha256": "25d78c021b8b5015faa0f35ce63d4a08f8847285fb85971cf0e59afdd608ae74",
+      "url": "https://github.com/MichaelBrandonFalk/little-brain/releases/download/v0.4.2/Little-Brain-0.4.2-win-x64.exe"
     }
   ]
 }
