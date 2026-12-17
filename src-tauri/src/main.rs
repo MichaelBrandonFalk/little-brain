@@ -4,6 +4,9 @@ mod audio;
 mod microphone;
 use std::{fs,io::Write,path::PathBuf,sync::{Arc,Mutex,mpsc::Sender},time::{Duration,SystemTime,UNIX_EPOCH}};
 use tauri::{Manager,Emitter,menu::{Menu,MenuItem},tray::TrayIconBuilder};
+#[cfg(target_os="macos")]
+mod mac_login;
+#[cfg(not(target_os="macos"))]
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_notification::NotificationExt;
 use serde_json::{Value,json};
@@ -26,6 +29,9 @@ fn save(state:&AppState,engine:&mut Engine){
 }
 fn startup(app:&tauri::AppHandle,engine:&mut Engine){
  if cfg!(debug_assertions) {return;}
+ #[cfg(target_os="macos")]
+ let result=app.path().home_dir().map_err(|e|e.to_string()).and_then(|home|mac_login::configure(&home,engine.data.settings.login));
+ #[cfg(not(target_os="macos"))]
  let result=if engine.data.settings.login {app.autolaunch().enable()}else{app.autolaunch().disable()};
  engine.startup_error=result.err().map(|e|format!("Could not change login startup: {e}")).unwrap_or_default();
 }

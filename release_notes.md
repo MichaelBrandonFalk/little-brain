@@ -1,5 +1,3 @@
-Adds installed-version metadata for Mikey’s Sweet Suite. The portable Linux AppImage now includes app-version.json beside its internal executable. Mac, Windows, and DEB package identities are unchanged.
+Fixes Mac login startup when macOS launches Little Brain from a temporary location. Install Little Brain in Applications and open it once to repair the saved login entry. It starts quietly in the menu bar and respects your login preference.
 
-Sweet Suite’s release manifest is generated only after installed metadata and checksums of the public downloads pass verification. Little Brain remains offline, with no bundled launcher or updater.
-
-Quit the previous Little Brain before installing this update. Mac preview builds are ad-hoc signed, not Apple-notarized; Windows builds are unsigned.
+Windows builds also include the C++ runtime. Quit the previous version before updating. Mac preview builds are ad-hoc signed and Windows builds are unsigned.
